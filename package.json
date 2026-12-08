@@ -12,7 +12,8 @@
     "seed:demo": "node scripts/seed-demo.mjs",
     "seed:demo:clean": "node scripts/seed-demo-clean.mjs",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:verify": "node scripts/migrate.mjs --verify-only"
+    "db:verify": "node scripts/migrate.mjs --verify-only",
+    "test": "npm run test:unit"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
