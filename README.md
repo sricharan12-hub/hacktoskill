@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lost & Found AI Detective
 
-## Getting Started
+AI-powered lost-and-found platform for campuses. People report lost or found items with a photo; four specialised agents analyse the photo, find likely matches, verify ownership with private questions and coordinate the handover.
 
-First, run the development server:
+Hackathon prototype · Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres + Storage) · Google Gemini.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[Next.js pages] -->|POST /api/reports| API[Route handlers<br/>zod validation, auth checks]
+  API --> ORCH[Orchestrator<br/>src/lib/agents/orchestrator.ts]
+  ORCH --> V[Vision Agent<br/>Gemini image → JSON]
+  ORCH --> D[Detective Agent<br/>deterministic weighted score]
+  ORCH --> VER[Verification Agent<br/>questions from private notes]
+  ORCH --> R[Recovery Agent<br/>state machine + notifications]
+  V --> GEM[(Gemini API)]
+  D -.explanation text only.-> GEM
+  VER -.question writing.-> GEM
+  ORCH --> LOG[(agent_runs log)]
+  API --> DB[(Supabase Postgres<br/>RLS on every table)]
+  API --> ST[(Supabase Storage<br/>item-images)]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Agent | File | What it really does |
+|---|---|---|
+| Vision | `src/lib/agents/vision-agent.ts` | Sends the photo to Gemini with a strict JSON schema; output validated with zod and saved to `items.ai_analysis`. |
+| Detective | `src/lib/agents/detective-agent.ts`, `src/lib/matching/scoring.ts` | Scores lost/found pairs deterministically (visual attributes 35, description 25, category 15, location 15, time 10). Missing signals are excluded, not counted as mismatches. Gemini only writes the explanation text. |
+| Verification | `src/lib/agents/verification-agent.ts` | Generates ownership questions from the owner's private notes, rejects questions answerable from public info, checks answers on the server (fuzzy matching, 3 attempts, lockout). |
+| Recovery | `src/lib/agents/recovery-agent.ts`, `src/lib/agents/workflow.ts` | Owns every workflow transition (`potential_match → verification_pending → verification_passed / manual_review → recovery_in_progress → recovered / rejected`), updates items, logs events, stores in-app notifications. |
+| Orchestrator | `src/lib/agents/orchestrator.ts` | Sequences the agents, isolates failures, writes a sanitised `agent_runs` row per invocation (shown in the Agent activity panels). |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quick start (Windows PowerShell)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npm install
+Copy-Item .env.local.example .env.local   # then fill the values, see docs/ENVIRONMENT.md
+npm run dev                               # http://localhost:3000
+```
 
-## Learn More
+Run the SQL migrations first: see [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Purpose |
+|---|---|
+| `npm run dev` / `npm run build` / `npm start` | Develop, build, serve production |
+| `npm run lint` | ESLint |
+| `npm run test:unit` | Scoring, verification, workflow and sanitiser unit tests (no keys needed) |
+| `npm run test:e2e` | Full real workflow against the running server; cleans up its records |
+| `npm run seed:demo` / `npm run seed:demo:clean` | Create / delete the 4 DEMO records through the real pipeline |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Docs
 
-## Deploy on Vercel
+- [Environment variables](docs/ENVIRONMENT.md)
+- [Supabase setup](docs/SUPABASE_SETUP.md)
+- [Running locally](docs/RUNNING_LOCALLY.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [2-minute demo script](docs/DEMO_SCRIPT.md)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Folder structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+supabase/migrations/   001_init · 002_match_details · 003_verification_recovery · 004_agent_runs_demo
+scripts/               e2e.mjs · seed-demo.mjs · seed-demo-clean.mjs · env.mjs
+tests/                 scoring.test.mjs · verification.test.mjs
+src/
+  app/
+    page.tsx                         landing page
+    (app)/                           pages inside the sidebar shell
+      dashboard/ report/lost/ report/found/ reports/[id]/ matches/ matches/[id]/ admin/
+      layout.tsx loading.tsx error.tsx
+    api/
+      reports/ (+ [id], [id]/status, [id]/analyze, [id]/match, [id]/matches, [id]/agent-activity)
+      matches/ (+ [id]/verification, [id]/verification/answers, [id]/verification/generate,
+                  [id]/activity, [id]/agent-activity)
+      admin/ (session, review-queue, matches/[id]/review, matches/[id]/recovered)
+      vision/analyze/
+  components/  ui/ layout/ reports/ matches/ dashboard/ agents/ admin/
+  lib/
+    agents/       orchestrator, vision, detective, verification, recovery, workflow, sanitize, schemas
+    matching/     scoring.ts (pure, deterministic)
+    verification/ answers.ts (pure answer checking)
+    db/           data layer (server only, service role)
+    auth/         admin passcode session, claim codes
+    supabase/     server + browser clients
+  types/
+```
+
+## Known limitations (honest)
+
+- No real user accounts. Owners prove a claim with a one-time **claim code**; staff use a shared **ADMIN_PASSCODE**. Both are hackathon-grade stand-ins.
+- Notifications are stored in-app only (`notifications` table); no email/SMS provider is configured.
+- "Visual" matching is **attribute-based visual compatibility** from the Vision Agent's extracted attributes, not image embeddings.
+- Gemini availability affects the Vision step; when it fails, the report is still saved, the failure is shown, and fields can be entered manually.

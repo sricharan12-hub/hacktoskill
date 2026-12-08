@@ -1,69 +1,105 @@
-import Image from "next/image";
+import { ArrowRight, Eye, PackagePlus, PackageSearch, Route, ScanSearch, ShieldCheck } from "lucide-react";
+import { Logo } from "@/components/layout/logo";
+import { ButtonLink } from "@/components/ui/button";
+
+const AGENTS = [
+  {
+    icon: Eye,
+    name: "Vision Agent",
+    text: "Reads each photo and extracts category, colour, brand and distinctive marks as structured data.",
+  },
+  {
+    icon: ScanSearch,
+    name: "Detective Agent",
+    text: "Compares lost and found reports on visuals, description, place and time, then ranks matches with reasons.",
+  },
+  {
+    icon: ShieldCheck,
+    name: "Verification Agent",
+    text: "Asks ownership questions built from private details the finder never sees.",
+  },
+  {
+    icon: Route,
+    name: "Recovery Agent",
+    text: "Moves each case from match to handover, updates status and notifies both people.",
+  },
+];
+
+const STEPS = ["Report with a photo", "AI analyses the image", "Ranked matches appear", "Owner proves it, item returns"];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="flex-1 bg-white">
+      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <Logo />
+        <ButtonLink href="/dashboard" variant="secondary" size="sm">
+          Open dashboard
+        </ButtonLink>
+      </header>
+
+      <section className="relative overflow-hidden">
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,var(--color-brand-100),transparent_60%)]"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-700 ring-1 ring-brand-200">
+            <span className="size-1.5 rounded-full bg-brand-500" /> Built for campuses and public spaces
           </p>
+          <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-ink-950 sm:text-6xl">
+            Lost something on campus? <span className="text-brand-600">Four AI agents</span> start looking.
+          </h1>
+          <p className="mt-6 max-w-2xl text-lg text-ink-600">
+            AI-powered matching of lost and found items. Upload a photo, and the platform compares it with every report,
+            verifies the real owner and coordinates the handover.
+          </p>
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink href="/report/lost" size="lg">
+              <PackageSearch className="size-5" /> I lost something
+            </ButtonLink>
+            <ButtonLink href="/report/found" size="lg" variant="secondary">
+              <PackagePlus className="size-5" /> I found something
+            </ButtonLink>
+          </div>
+
+          <ol className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((step, i) => (
+              <li key={step} className="flex items-center gap-3 rounded-xl bg-white/80 p-4 ring-1 ring-ink-200/70">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink-950 text-xs font-semibold text-white">
+                  {i + 1}
+                </span>
+                <span className="text-sm font-medium text-ink-800">{step}</span>
+              </li>
+            ))}
+          </ol>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="bg-ink-950 py-20 text-white">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">One orchestrator, four specialised agents</h2>
+          <p className="mt-3 max-w-2xl text-ink-400">
+            Each agent does one job and passes structured JSON to the next. The orchestrator tracks every step and
+            handles failures.
+          </p>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {AGENTS.map(({ icon: Icon, name, text }) => (
+              <div key={name} className="rounded-xl bg-white/5 p-5 ring-1 ring-white/10">
+                <span className="grid size-10 place-items-center rounded-lg bg-brand-500/15 text-brand-300">
+                  <Icon className="size-5" />
+                </span>
+                <h3 className="mt-4 font-semibold">{name}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-400">{text}</p>
+              </div>
+            ))}
+          </div>
+          <ButtonLink href="/dashboard" className="mt-10" size="lg">
+            Explore the dashboard <ArrowRight className="size-5" />
+          </ButtonLink>
         </div>
-      </main>
+      </section>
+
+      <footer className="py-8 text-center text-xs text-ink-400">Lost &amp; Found AI Detective · Hackathon prototype</footer>
     </div>
   );
 }
