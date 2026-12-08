@@ -26,7 +26,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
     try {
       supabase = getAuthBrowserClient();
     } catch {
-      setReady(true); // Supabase not configured: stay signed out.
+      // Supabase not configured: stay signed out (deferred to avoid a synchronous setState in the effect).
+      void Promise.resolve().then(() => setReady(true));
       return;
     }
     supabase.auth.getUser().then(({ data }) => {
