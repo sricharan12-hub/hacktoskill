@@ -31,6 +31,10 @@ export async function GET(request: Request) {
 
 /** Creates a report and runs the agent pipeline through the orchestrator. */
 export async function POST(request: Request) {
+  // Reporting requires Google sign-in; staff (admin session) may report on someone's behalf.
+  const [user, admin] = await Promise.all([getSessionUser(), isAdmin()]);
+  if (!user && !admin) return jsonError(401, "Sign in with Google to submit a report");
+
   let form: FormData;
   try {
     form = await request.formData();
@@ -47,10 +51,6 @@ export async function POST(request: Request) {
 
   const read = await readImageField(form);
   if (!read.ok) return jsonError(read.status, read.error);
-
-  // Reporting requires Google sign-in; staff (admin session) may report on someone's behalf.
-  const [user, admin] = await Promise.all([getSessionUser(), isAdmin()]);
-  if (!user && !admin) return jsonError(401, "Sign in with Google to submit a report");
 
   // Seeding demo records is admin-only (used by scripts/seed-demo.mjs).
   const demoKey = form.get("demoKey");
