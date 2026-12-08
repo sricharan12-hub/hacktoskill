@@ -122,7 +122,7 @@ export function AnalysisCard({ reportId, analysis }: { reportId: string; analysi
             />
             <p className="mt-4 flex flex-wrap items-center gap-1.5 text-xs text-ink-500">
               <Sparkles className="size-3.5 text-brand-600" />
-              Analysed by Gemini · <span className="font-mono">{analysis.model}</span> ·{" "}
+              Analysed by Google Gemini · <span className="font-mono">{analysis.model}</span> ·{" "}
               {formatDateTime(analysis.analysed_at)}
             </p>
           </>

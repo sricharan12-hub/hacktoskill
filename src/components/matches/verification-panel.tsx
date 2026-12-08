@@ -12,6 +12,7 @@ import { AgentActivityList } from "@/components/agents/agent-activity";
 interface Question {
   id: string;
   question: string;
+  generatedBy: "ai" | "template";
 }
 
 interface VerificationState {
@@ -159,6 +160,9 @@ export function VerificationPanel({ matchId }: { matchId: string }) {
               </div>
             ))}
             <p className="text-xs text-ink-500">
+              {state.questions[0]?.generatedBy === "ai"
+                ? "Questions written by Google Gemini from the owner's private details. "
+                : "Standard question (generated without AI). "}
               {state.attemptsRemaining} attempt(s) remaining.
               {locked && ` Locked until ${formatDateTime(state.lockedUntil!)} after a wrong attempt.`}
             </p>

@@ -87,6 +87,8 @@ export async function replaceQuestions(
 export interface PublicQuestion {
   id: string;
   question: string;
+  /** "ai" = written by Google Gemini, "template" = deterministic fallback. Not secret. */
+  generatedBy: "ai" | "template";
 }
 
 /** Question text only. Never includes expected answers. */
@@ -97,7 +99,11 @@ export async function listPublicQuestions(matchId: string): Promise<PublicQuesti
     .eq("match_id", matchId)
     .order("position");
   if (error) throw fail("Could not load questions", error);
-  return (data as { id: string; question: string }[]).map(({ id, question }) => ({ id, question }));
+  return (data as { id: string; question: string; generated_by: "ai" | "template" }[]).map(({ id, question, generated_by }) => ({
+    id,
+    question,
+    generatedBy: generated_by,
+  }));
 }
 
 export interface QuestionSecret {

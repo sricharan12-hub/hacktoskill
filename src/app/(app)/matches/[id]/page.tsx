@@ -143,7 +143,7 @@ export default async function MatchDetailsPage({ params }: PageProps<"/matches/[
               <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-ink-500">
                 {match.explanationSource === "ai" ? (
                   <>
-                    <Sparkles className="size-3.5 text-brand-600" /> Explanation written by Gemini (score is not AI-generated)
+                    <Sparkles className="size-3.5 text-brand-600" /> Explanation written by Google Gemini (the score itself is deterministic, not AI-generated)
                   </>
                 ) : (
                   <>

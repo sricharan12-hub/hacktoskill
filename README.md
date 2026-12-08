@@ -93,3 +93,15 @@ src/
 - Notifications are stored in-app only (`notifications` table); no email/SMS provider is configured.
 - "Visual" matching is **attribute-based visual compatibility** from the Vision Agent's extracted attributes, not image embeddings.
 - Gemini availability affects the Vision step; when it fails, the report is still saved, the failure is shown, and fields can be entered manually.
+
+## How Google Gemini is used
+
+Gemini is called only from server code (`GEMINI_API_KEY` never reaches the browser), through the official `@google/genai` SDK. Every call uses **structured JSON output** (`responseMimeType: application/json` + a JSON schema generated from zod), and the reply is validated with zod before it is used.
+
+| Where | What Gemini does | Input | Validated output |
+|---|---|---|---|
+| Vision Agent (`src/lib/agents/vision-agent.ts`) | Image understanding of the uploaded photo | Photo (inline image) + strict "describe only what is visible" instruction | category, object_type, colour[], brand ("Unknown" unless a logo is readable), shape, material, distinguishing features, observations, confidence |
+| Verification Agent (`src/lib/agents/verification-agent.ts`) | Writes 3–5 ownership questions | Owner's private notes + public info marked "do not ask about this" | question, expected answer, accepted variants (answers stored server-only) |
+| Detective Agent (`src/lib/agents/detective-agent.ts`) | Writes a short hedged explanation for the top match | The deterministic score breakdown and reasons | Plain text (the score itself never comes from the LLM) |
+
+Reliability: each call has its own time limit; when the primary model (`gemini-4-hydrogen` by default) is overloaded or slow, the server falls back once to `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash-lite` by default). The model that actually answered is stored and shown in the UI ("Analysed by Google Gemini · model") and in the Agent activity log. If Gemini fails entirely, the report is still saved, the failure is shown, and the user can enter details manually; no AI output is ever faked.
