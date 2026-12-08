@@ -18,11 +18,11 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <label className="relative hidden max-w-md flex-1 sm:block">
         <span className="sr-only">Search reports</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" />
         <input
           type="search"
           placeholder="Search reports, locations, items…"
-          className="h-9 w-full rounded-lg bg-ink-100/70 pl-9 pr-3 text-sm text-ink-900 placeholder:text-ink-400 outline-none ring-brand-500 focus:bg-white focus:ring-2"
+          className="h-9 w-full rounded-lg bg-ink-100/70 pl-9 pr-3 text-sm text-ink-900 placeholder:text-ink-500 outline-none ring-brand-500 focus:bg-white focus:ring-2"
         />
       </label>
 
@@ -46,7 +46,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
               <span className="block text-sm font-medium leading-tight text-ink-900">Demo Student</span>
               <span className="block text-xs leading-tight text-ink-500">Campus account</span>
             </span>
-            <ChevronDown className="hidden size-4 text-ink-400 md:block" />
+            <ChevronDown className="hidden size-4 text-ink-500 md:block" />
           </button>
           {profileOpen && (
             <div
@@ -65,7 +65,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                   onClick={() => setProfileOpen(false)}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-ink-700 hover:bg-ink-100"
                 >
-                  <Icon className="size-4 text-ink-400" />
+                  <Icon className="size-4 text-ink-500" />
                   {label}
                 </button>
               ))}

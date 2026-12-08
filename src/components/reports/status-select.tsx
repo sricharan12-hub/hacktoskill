@@ -52,7 +52,7 @@ export function StatusSelect({ id, status }: { id: string; status: ReportStatus 
           </option>
         ))}
       </select>
-      {pending && <Loader2 className="size-3.5 animate-spin text-ink-400" />}
+      {pending && <Loader2 className="size-3.5 animate-spin text-ink-500" />}
       {error && <span className="text-xs text-rose-600">{error}</span>}
     </div>
   );

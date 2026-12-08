@@ -30,7 +30,7 @@ interface ActivityEvent {
 }
 
 const inputClass =
-  "block w-full rounded-lg bg-white px-3 py-2 text-sm text-ink-900 ring-1 ring-inset ring-ink-200 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500";
+  "block w-full rounded-lg bg-white px-3 py-2 text-sm text-ink-900 ring-1 ring-inset ring-ink-200 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-brand-500";
 
 const pretty = (s?: string) => (s ?? "").replace(/_/g, " ");
 
@@ -201,7 +201,7 @@ export function VerificationPanel({ matchId }: { matchId: string }) {
             <ol className="space-y-2 text-xs text-ink-600">
               {events.map((ev) => (
                 <li key={ev.id}>
-                  <span className="text-ink-400">{formatDateTime(ev.createdAt)}</span> · {ev.actor}:{" "}
+                  <span className="text-ink-500">{formatDateTime(ev.createdAt)}</span> · {ev.actor}:{" "}
                   {ev.detail.to ? `${pretty(ev.detail.from)} → ${pretty(ev.detail.to)}` : pretty(ev.eventType)}
                   {ev.detail.note ? ` (${ev.detail.note})` : ""}
                 </li>

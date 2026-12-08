@@ -26,7 +26,7 @@ export function ReportRow({ report }: { report: Report }) {
       </div>
       <div className="hidden shrink-0 text-right sm:block">
         <StatusBadge status={report.status} />
-        <p className="mt-1 text-xs text-ink-400">{formatDateTime(report.occurredAt)}</p>
+        <p className="mt-1 text-xs text-ink-500">{formatDateTime(report.occurredAt)}</p>
       </div>
     </li>
   );

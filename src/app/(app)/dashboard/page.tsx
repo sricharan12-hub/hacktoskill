@@ -113,7 +113,7 @@ export default async function DashboardPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink-900">{lost.itemName}</p>
-                    <p className="text-xs text-ink-400">{formatDateTime(match.createdAt)}</p>
+                    <p className="text-xs text-ink-500">{formatDateTime(match.createdAt)}</p>
                   </div>
                   <StatusBadge status={matchDisplayStatus(match)} />
                 </Link>

@@ -41,18 +41,18 @@ function ReportPanel({ report }: { report: Report }) {
         <p className="mt-1 text-sm text-ink-600">{report.description}</p>
         <dl className="mt-4 space-y-2 text-sm text-ink-600">
           <div className="flex items-center gap-2">
-            <Tag className="size-4 text-ink-400" />
+            <Tag className="size-4 text-ink-500" />
             <dd>
               {CATEGORY_LABELS[report.category]} · {report.colour}
               {report.brand ? ` · ${report.brand}` : ""}
             </dd>
           </div>
           <div className="flex items-center gap-2">
-            <MapPin className="size-4 text-ink-400" />
+            <MapPin className="size-4 text-ink-500" />
             <dd>{report.location}</dd>
           </div>
           <div className="flex items-center gap-2">
-            <CalendarClock className="size-4 text-ink-400" />
+            <CalendarClock className="size-4 text-ink-500" />
             <dd>{formatDateTime(report.occurredAt)}</dd>
           </div>
         </dl>
@@ -117,13 +117,13 @@ export default async function MatchDetailsPage({ params }: PageProps<"/matches/[
                 return s?.available && s.score !== null ? (
                   <div key={k}>
                     <ScoreBar score={Math.round(s.score * 100)} label={label} />
-                    <p className="mt-1 text-[11px] text-ink-400">{s.detail}</p>
+                    <p className="mt-1 text-[11px] text-ink-500">{s.detail}</p>
                   </div>
                 ) : (
                   <div key={k}>
                     <div className="mb-1 flex justify-between text-xs">
                       <span className="text-ink-600">{label}</span>
-                      <span className="text-ink-400">Not enough information</span>
+                      <span className="text-ink-500">Not enough information</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-[repeating-linear-gradient(45deg,var(--color-ink-100),var(--color-ink-100)_4px,var(--color-ink-200)_4px,var(--color-ink-200)_8px)]" />
                   </div>
@@ -174,7 +174,7 @@ export default async function MatchDetailsPage({ params }: PageProps<"/matches/[
                     >
                       <Check className="size-3.5" />
                     </span>
-                    <span className={done ? "font-medium text-ink-900" : "text-ink-400"}>{step.label}</span>
+                    <span className={done ? "font-medium text-ink-900" : "text-ink-500"}>{step.label}</span>
                   </li>
                 );
               })}

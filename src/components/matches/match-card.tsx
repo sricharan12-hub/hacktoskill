@@ -11,7 +11,7 @@ function Side({ report }: { report: Report }) {
     <div className="flex min-w-0 items-center gap-3">
       <ItemThumb report={report} className="size-12" />
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-400">{report.type}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-500">{report.type}</p>
         <p className="truncate text-sm font-medium text-ink-900">{report.itemName}</p>
         <p className="truncate text-xs text-ink-500">{report.location}</p>
       </div>
@@ -30,7 +30,7 @@ export function MatchCard({ match, lost, found }: MatchView) {
         </div>
         <div className="text-right">
           <p className={`text-2xl font-semibold tabular-nums ${tone.text}`}>{match.score}</p>
-          <p className="text-[11px] text-ink-400">Possible match · {match.confidenceLabel} confidence</p>
+          <p className="text-[11px] text-ink-500">Possible match · {match.confidenceLabel} confidence</p>
         </div>
       </div>
 

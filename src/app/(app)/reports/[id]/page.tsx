@@ -46,24 +46,24 @@ export default async function ReportDetailsPage({ params }: PageProps<"/reports/
             <p className="text-sm text-ink-700">{report.description}</p>
             <dl className="mt-4 space-y-2 text-sm text-ink-600">
               <div className="flex items-center gap-2">
-                <Tag className="size-4 text-ink-400" />
+                <Tag className="size-4 text-ink-500" />
                 <dd>
                   {CATEGORY_LABELS[report.category]} · {report.colour}
                   {report.brand ? ` · ${report.brand}` : ""}
                 </dd>
               </div>
               <div className="flex items-center gap-2">
-                <MapPin className="size-4 text-ink-400" />
+                <MapPin className="size-4 text-ink-500" />
                 <dd>{report.location}</dd>
               </div>
               <div className="flex items-center gap-2">
-                <CalendarClock className="size-4 text-ink-400" />
+                <CalendarClock className="size-4 text-ink-500" />
                 <dd>
                   {report.type === "lost" ? "Lost" : "Found"} {formatDateTime(report.occurredAt)}
                 </dd>
               </div>
             </dl>
-            <p className="mt-4 text-xs text-ink-400">Reported {formatDateTime(report.createdAt)}</p>
+            <p className="mt-4 text-xs text-ink-500">Reported {formatDateTime(report.createdAt)}</p>
           </div>
         </Card>
 

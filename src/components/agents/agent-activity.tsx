@@ -41,7 +41,7 @@ export function AgentActivityList({ runs }: { runs: AgentRun[] }) {
     <div className="divide-y divide-ink-100">
       {[...groups.entries()].map(([workflowId, group]) => (
         <div key={workflowId} className="px-5 py-4">
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-wide text-ink-400">Workflow {workflowId.slice(0, 8)}</p>
+          <p className="mb-3 font-mono text-[10px] uppercase tracking-wide text-ink-500">Workflow {workflowId.slice(0, 8)}</p>
           <ol className="space-y-3 border-l border-ink-200 pl-4">
             {group.map((run) => {
               const meta = AGENTS[run.agent];
@@ -55,9 +55,9 @@ export function AgentActivityList({ runs }: { runs: AgentRun[] }) {
                     <span className="font-medium text-ink-900">{meta.label}</span>
                     <code className="text-xs text-ink-500">{run.operation}</code>
                     <Badge tone={STATUS_TONE[run.status]}>{run.status}</Badge>
-                    {run.durationMs !== null && <span className="text-xs tabular-nums text-ink-400">{run.durationMs} ms</span>}
-                    {run.model && <span className="font-mono text-[11px] text-ink-400">{run.model}</span>}
-                    <span className="ml-auto text-[11px] text-ink-400">{formatDateTime(run.createdAt)}</span>
+                    {run.durationMs !== null && <span className="text-xs tabular-nums text-ink-500">{run.durationMs} ms</span>}
+                    {run.model && <span className="font-mono text-[11px] text-ink-500">{run.model}</span>}
+                    <span className="ml-auto text-[11px] text-ink-500">{formatDateTime(run.createdAt)}</span>
                   </div>
                   {run.error && <p className="mt-1 text-xs text-rose-600">{run.error}</p>}
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">

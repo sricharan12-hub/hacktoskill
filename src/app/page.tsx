@@ -30,6 +30,12 @@ const STEPS = ["Report with a photo", "AI analyses the image", "Ranked matches a
 export default function Home() {
   return (
     <div className="flex-1 bg-white">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-medium text-brand-800 shadow-lg ring-2 ring-brand-500 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to main content
+      </a>
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Logo />
         <ButtonLink href="/dashboard" variant="secondary" size="sm">
@@ -37,6 +43,7 @@ export default function Home() {
         </ButtonLink>
       </header>
 
+      <main id="main" tabIndex={-1} className="outline-none">
       <section className="relative overflow-hidden">
         <div
           aria-hidden
@@ -99,7 +106,9 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="py-8 text-center text-xs text-ink-400">Lost &amp; Found AI Detective · Hackathon prototype</footer>
+      </main>
+
+      <footer className="py-8 text-center text-xs text-ink-500">Lost &amp; Found AI Detective · Hackathon prototype</footer>
     </div>
   );
 }

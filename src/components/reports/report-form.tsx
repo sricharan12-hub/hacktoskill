@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 type FieldErrors = Partial<Record<keyof ReportInput | "image", string>>;
 
 const inputClass =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-ink-900 ring-1 ring-inset ring-ink-200 placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500";
+  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-ink-900 ring-1 ring-inset ring-ink-200 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-brand-500";
 
 function Field({
   label,
@@ -37,7 +37,7 @@ function Field({
     <div className={className}>
       <label htmlFor={name} className="mb-1.5 flex items-center gap-2 text-sm font-medium text-ink-800">
         {label}
-        {optional && <span className="text-xs font-normal text-ink-400">Optional</span>}
+        {optional && <span className="text-xs font-normal text-ink-500">Optional</span>}
       </label>
       {children}
       {error ? (
@@ -156,7 +156,7 @@ export function ReportForm({ initialType }: { initialType: ReportType }) {
 
   if (submitted) {
     return (
-      <Card className="mx-auto max-w-xl p-8 text-center">
+      <Card role="status" aria-live="polite" className="mx-auto max-w-xl p-8 text-center">
         <CheckCircle2 className="mx-auto size-12 text-brand-500" />
         <h2 className="mt-4 text-lg font-semibold text-ink-950">Report saved</h2>
         <p className="mt-2 text-sm text-ink-600">
@@ -354,7 +354,9 @@ export function ReportForm({ initialType }: { initialType: ReportType }) {
               {suggesting ? "Analysing photo…" : "Fill details from photo (AI)"}
             </Button>
           )}
-          {suggestion && <p className="mt-2 text-xs text-ink-600">{suggestion}</p>}
+          <p aria-live="polite" className="mt-2 text-xs text-ink-600">
+            {suggestion}
+          </p>
         </Card>
         {serverError && (
           <div role="alert" className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 ring-1 ring-rose-200">

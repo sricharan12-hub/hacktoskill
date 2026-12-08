@@ -121,7 +121,7 @@ export default async function AdminPage() {
             <li key={match.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <Link href={`/matches/${match.id}`} className="block truncate text-sm font-medium text-ink-900 hover:text-brand-700">
-                  {lost.itemName} <span className="text-ink-400">↔</span> {found.itemName}
+                  {lost.itemName} <span className="text-ink-500">↔</span> {found.itemName}
                 </Link>
                 <p className="text-xs text-ink-500">Score {match.score}/100 · {match.confidenceLabel} confidence</p>
               </div>
@@ -140,7 +140,7 @@ export default async function AdminPage() {
           <ol className="divide-y divide-ink-100 text-sm">
             {events.map((ev) => (
               <li key={ev.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
-                <span className="w-28 shrink-0 text-xs text-ink-400">{formatDateTime(ev.createdAt)}</span>
+                <span className="w-28 shrink-0 text-xs text-ink-500">{formatDateTime(ev.createdAt)}</span>
                 <span className="rounded bg-ink-100 px-1.5 py-0.5 text-[11px] font-medium text-ink-600">{ev.actor}</span>
                 <Link href={`/matches/${ev.matchId}`} className="text-ink-800 hover:text-brand-700">
                   {typeof ev.detail.to === "string"

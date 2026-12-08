@@ -21,7 +21,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function List({ items }: { items: string[] }) {
-  if (items.length === 0) return <span className="text-ink-400">None visible</span>;
+  if (items.length === 0) return <span className="text-ink-500">None visible</span>;
   return (
     <ul className="list-disc space-y-1 pl-4">
       {items.map((f) => (
@@ -66,7 +66,7 @@ export function AnalysisCard({ reportId, analysis }: { reportId: string; analysi
       <CardHeader title="AI Vision analysis" description="Extracted from the photo by the Vision Agent" action={action} />
       <div className="p-5">
         {busy && (
-          <p className="mb-4 flex items-center gap-2 text-sm text-brand-700">
+          <p role="status" className="mb-4 flex items-center gap-2 text-sm text-brand-700">
             <Loader2 className="size-4 animate-spin" /> Vision Agent is analysing the photo…
           </p>
         )}
