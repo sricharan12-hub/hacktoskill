@@ -51,3 +51,7 @@ next-env.d.ts
 *.log
 test-images/
 *.tmp.mjs
+
+.vercel
+.env*
+!.env.local.example
