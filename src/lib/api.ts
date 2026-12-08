@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SupabaseNotConfiguredError } from "@/lib/env";
-import { DbError } from "@/lib/db/items";
+import { AppError } from "@/lib/errors";
+import { log } from "@/lib/log";
 import { WorkflowError } from "@/lib/agents/workflow";
 import { isAdmin } from "@/lib/auth/admin";
 
@@ -11,9 +12,9 @@ export function jsonError(status: number, error: string, details?: unknown) {
 /** Maps known errors to JSON responses; hides unexpected error text. */
 export function handleRouteError(err: unknown) {
   if (err instanceof SupabaseNotConfiguredError) return jsonError(503, err.message);
-  if (err instanceof DbError) return jsonError(err.status, err.message);
+  if (err instanceof AppError) return jsonError(err.status, err.message);
   if (err instanceof WorkflowError) return jsonError(409, `This action is not allowed while the match is ${err.from.replace(/_/g, " ")}`);
-  console.error(err);
+  log.error("api", "unexpected error", err);
   return jsonError(500, "Unexpected server error");
 }
 

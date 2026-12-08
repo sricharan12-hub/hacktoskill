@@ -1,3 +1,5 @@
+import { VERIFICATION } from "../config";
+
 /**
  * Deterministic answer checking for ownership verification. Pure (no I/O).
  * Runs only on the server: expected answers never reach the browser.
@@ -33,15 +35,17 @@ export function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
   if (!a.length) return b.length;
   if (!b.length) return a.length;
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  // Two rolling rows of the edit-distance table; every index read below is in range.
+  let prev: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
-    const curr = [i];
+    const curr: number[] = [i];
     for (let j = 1; j <= b.length; j++) {
-      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      const substitution = (prev[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
+      curr[j] = Math.min((prev[j] ?? 0) + 1, (curr[j - 1] ?? 0) + 1, substitution);
     }
     prev = curr;
   }
-  return prev[b.length];
+  return prev[b.length] ?? 0;
 }
 
 function similarity(a: string, b: string): number {
@@ -84,14 +88,14 @@ export function aggregate(verdicts: AnswerVerdict[]): { outcome: VerificationOut
   const matches = verdicts.filter((v) => v === "match").length;
   const unsure = verdicts.filter((v) => v === "unsure").length;
   const score = Math.round(((matches + unsure * 0.5) / n) * 1000) / 1000;
-  const needed = Math.ceil(n * (2 / 3));
+  const needed = Math.ceil(n * VERIFICATION.passRatio);
   if (matches >= needed && unsure === 0) return { outcome: "passed", score };
   if (matches + unsure >= needed) return { outcome: "uncertain", score };
   return { outcome: "failed", score };
 }
 
-export const DEFAULT_MAX_ATTEMPTS = 3;
-export const COOLDOWN_MINUTES = 5;
+export const DEFAULT_MAX_ATTEMPTS = VERIFICATION.maxAttempts;
+export const COOLDOWN_MINUTES = VERIFICATION.cooldownMinutes;
 
 export interface AttemptState {
   attemptsUsed: number;

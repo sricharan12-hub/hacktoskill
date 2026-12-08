@@ -1,4 +1,5 @@
 import { SupabaseNotConfiguredError } from "@/lib/env";
+import { log } from "@/lib/log";
 
 export type LoadResult<T> =
   | { ok: true; data: T }
@@ -14,7 +15,7 @@ export async function safeLoad<T>(load: () => Promise<T>): Promise<LoadResult<T>
     return { ok: true, data: await load() };
   } catch (err) {
     if (err instanceof SupabaseNotConfiguredError) return { ok: false, notConfigured: true, message: err.message };
-    console.error(err);
+    log.error("load", "server data load failed", err);
     return { ok: false, notConfigured: false, message: err instanceof Error ? err.message : "Unknown error" };
   }
 }

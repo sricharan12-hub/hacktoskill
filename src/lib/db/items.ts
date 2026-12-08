@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { Category, Report, ReportStatus, ReportType } from "@/types";
+import type { Report, ReportStatus, ReportType } from "@/types";
 import type { ReportInput } from "@/lib/report-schema";
 import { IMAGE_BUCKET, getServiceClient } from "@/lib/supabase/server";
 import { PUBLIC_ITEM_COLUMNS } from "./columns";
+import { itemRowSchema, parseRow, parseRows, type ItemRow } from "./rows";
+import { DbError } from "@/lib/errors";
 import { generateClaimCode, hashClaimCode } from "@/lib/auth/claim";
 import { parseStoredAnalysis, type StoredAnalysis } from "@/lib/agents/schemas";
 
@@ -14,29 +16,8 @@ import { parseStoredAnalysis, type StoredAnalysis } from "@/lib/agents/schemas";
 
 const PUBLIC_COLUMNS = PUBLIC_ITEM_COLUMNS;
 
-interface ItemRow {
-  id: string;
-  item_type: ReportType;
-  item_name: string;
-  category: Category;
-  description: string;
-  color: string;
-  brand: string | null;
-  location: string;
-  reported_at: string;
-  image_url: string | null;
-  ai_analysis: unknown;
-  is_demo: boolean;
-  status: ReportStatus;
-  created_at: string;
-}
 
-export class DbError extends Error {
-  constructor(message: string, readonly status = 500) {
-    super(message);
-    this.name = "DbError";
-  }
-}
+export { DbError };
 
 /** Adds a migration hint when a column/table from a later migration is missing. */
 function dbFail(action: string, error: { message: string; code?: string }): DbError {
@@ -98,13 +79,13 @@ export async function listItems({ type, status, statuses, window, userId, limit 
 
   const { data, error } = await query;
   if (error) throw dbFail("Could not load reports", error);
-  return (data as ItemRow[]).map(toReport);
+  return parseRows(itemRowSchema, data, "items").map(toReport);
 }
 
 export async function getItem(id: string): Promise<Report | null> {
   const { data, error } = await getServiceClient().from("items").select(PUBLIC_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw dbFail("Could not load report", error);
-  return data ? toReport(data as ItemRow) : null;
+  return data ? toReport(parseRow(itemRowSchema, data, "items")) : null;
 }
 
 export async function updateItemStatus(id: string, status: ReportStatus): Promise<Report | null> {
@@ -115,7 +96,7 @@ export async function updateItemStatus(id: string, status: ReportStatus): Promis
     .select(PUBLIC_COLUMNS)
     .maybeSingle();
   if (error) throw dbFail("Could not update status", error);
-  return data ? toReport(data as ItemRow) : null;
+  return data ? toReport(parseRow(itemRowSchema, data, "items")) : null;
 }
 
 export interface UploadedImage {
@@ -171,7 +152,7 @@ export async function createItem(
     await removeImage();
     throw new DbError(`Could not save report: ${error?.message ?? "no row returned"}`);
   }
-  const item = data as ItemRow;
+  const item = parseRow(itemRowSchema, data, "items");
 
   // Lost reports always get a private row: owner notes + claim code hash.
   let claimCode: string | null = null;
@@ -215,7 +196,7 @@ export async function getItemsByIds(ids: string[]): Promise<Report[]> {
   if (ids.length === 0) return [];
   const { data, error } = await getServiceClient().from("items").select(PUBLIC_COLUMNS).in("id", ids);
   if (error) throw dbFail("Could not load reports", error);
-  return (data as ItemRow[]).map(toReport);
+  return parseRows(itemRowSchema, data, "items").map(toReport);
 }
 
 /** Moves items from open to matched. Never downgrades later statuses. */

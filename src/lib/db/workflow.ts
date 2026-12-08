@@ -1,6 +1,8 @@
 import { getServiceClient } from "@/lib/supabase/server";
 import type { WorkflowStatus } from "@/lib/agents/workflow";
-import { DbError } from "./items";
+import type { z } from "zod";
+import { DbError } from "@/lib/errors";
+import { eventRowSchema, parseRows } from "./rows";
 import { PUBLIC_QUESTION_COLUMNS } from "./columns";
 
 /** SERVER ONLY data access for verification + recovery tables (all RLS deny-all). */
@@ -165,15 +167,15 @@ export async function recordEvent(
   if (error) throw fail("Could not record activity", error);
 }
 
-function toEvent(r: Record<string, unknown>): RecoveryEvent {
+function toEvent(r: z.infer<typeof eventRowSchema>): RecoveryEvent {
   return {
-    id: r.id as string,
-    matchId: r.match_id as string,
-    itemId: (r.item_id as string | null) ?? null,
-    eventType: r.event_type as string,
-    actor: r.actor as Actor,
-    detail: (r.detail as Record<string, unknown>) ?? {},
-    createdAt: r.created_at as string,
+    id: r.id,
+    matchId: r.match_id,
+    itemId: r.item_id,
+    eventType: r.event_type,
+    actor: r.actor,
+    detail: r.detail,
+    createdAt: r.created_at,
   };
 }
 
@@ -184,7 +186,7 @@ export async function listEvents(matchId: string): Promise<RecoveryEvent[]> {
     .eq("match_id", matchId)
     .order("created_at");
   if (error) throw fail("Could not load activity", error);
-  return (data ?? []).map(toEvent);
+  return parseRows(eventRowSchema, data, "recovery_events").map(toEvent);
 }
 
 export async function listRecentEvents(limit = 15): Promise<RecoveryEvent[]> {
@@ -194,7 +196,7 @@ export async function listRecentEvents(limit = 15): Promise<RecoveryEvent[]> {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw fail("Could not load activity", error);
-  return (data ?? []).map(toEvent);
+  return parseRows(eventRowSchema, data, "recovery_events").map(toEvent);
 }
 
 export async function notify(

@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { CATEGORIES } from "@/types";
+import { UPLOADS } from "@/lib/config";
 
-export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_IMAGE_TYPES = UPLOADS.allowedImageTypes;
+export const MAX_IMAGE_BYTES = UPLOADS.maxImageBytes;
 
 /** Shared by the client form now and by the API route in Phase 2. */
 export const reportSchema = z.object({

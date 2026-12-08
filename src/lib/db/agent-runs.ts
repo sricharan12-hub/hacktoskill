@@ -1,7 +1,10 @@
+import type { z } from "zod";
 import type { AgentRun, AgentRunAgent, AgentRunStatus } from "@/types";
 import { getServiceClient } from "@/lib/supabase/server";
 import { sanitizeRecord } from "@/lib/agents/sanitize";
-import { DbError } from "./items";
+import { DbError } from "@/lib/errors";
+import { agentRunRowSchema, parseRows } from "./rows";
+import { log } from "@/lib/log";
 
 /** SERVER ONLY. agent_runs has RLS with no policies. */
 
@@ -40,27 +43,27 @@ export async function logAgentRun(run: NewAgentRun): Promise<void> {
         model: run.model ?? null,
         duration_ms: run.durationMs ?? null,
       });
-    if (error) console.error("agent_runs insert failed:", error.message);
+    if (error) log.warn("agent-runs", "insert failed", error.message);
   } catch (err) {
-    console.error("agent_runs insert failed:", err instanceof Error ? err.message : err);
+    log.warn("agent-runs", "insert failed", err);
   }
 }
 
-function toRun(r: Record<string, unknown>): AgentRun {
+function toRun(r: z.infer<typeof agentRunRowSchema>): AgentRun {
   return {
-    id: r.id as string,
-    workflowId: r.workflow_id as string,
-    agent: r.agent as AgentRunAgent,
-    operation: r.operation as string,
-    itemId: (r.item_id as string | null) ?? null,
-    matchId: (r.match_id as string | null) ?? null,
-    status: r.status as AgentRunStatus,
-    input: (r.input_summary as Record<string, unknown>) ?? {},
-    output: (r.output_summary as Record<string, unknown>) ?? {},
-    error: (r.error as string | null) ?? null,
-    model: (r.model as string | null) ?? null,
-    durationMs: (r.duration_ms as number | null) ?? null,
-    createdAt: r.created_at as string,
+    id: r.id,
+    workflowId: r.workflow_id,
+    agent: r.agent,
+    operation: r.operation,
+    itemId: r.item_id,
+    matchId: r.match_id,
+    status: r.status,
+    input: r.input_summary,
+    output: r.output_summary,
+    error: r.error,
+    model: r.model,
+    durationMs: r.duration_ms,
+    createdAt: r.created_at,
   };
 }
 
@@ -76,7 +79,7 @@ async function query(filter: { column?: "item_id" | "match_id" | "workflow_id"; 
   if (filter.column && filter.value) q = q.eq(filter.column, filter.value);
   const { data, error } = await q;
   if (error) throw fail(error);
-  return (data ?? []).map(toRun);
+  return parseRows(agentRunRowSchema, data, "agent_runs").map(toRun);
 }
 
 /** Runs for an item, including the whole workflows that item started. */
@@ -91,7 +94,7 @@ export async function listRunsForItem(itemId: string): Promise<AgentRun[]> {
     .order("created_at")
     .limit(100);
   if (error) throw fail(error);
-  return (data ?? []).map(toRun);
+  return parseRows(agentRunRowSchema, data, "agent_runs").map(toRun);
 }
 
 export const listRunsForMatch = (matchId: string) => query({ column: "match_id", value: matchId, limit: 100 });

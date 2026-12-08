@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAuthBrowserClient } from "@/lib/supabase/auth-browser";
+import { safeNextPath } from "@/lib/auth/redirect";
 
 function GoogleIcon() {
   return (
@@ -22,8 +23,7 @@ export function GoogleSignIn() {
   const params = useSearchParams();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(params.get("error"));
-  const nextParam = params.get("next") ?? "/dashboard";
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/dashboard";
+  const next = safeNextPath(params.get("next"));
 
   async function signIn() {
     setPending(true);

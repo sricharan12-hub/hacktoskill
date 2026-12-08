@@ -3,43 +3,25 @@ import type { MatchResult } from "@/lib/matching/scoring";
 import { getServiceClient } from "@/lib/supabase/server";
 import { DbError, getItemsByIds } from "./items";
 import { PUBLIC_MATCH_COLUMNS } from "./columns";
+import { matchRowSchema, parseRow, parseRows, type MatchRow } from "./rows";
 
 /** Data layer for matches. Server-only (service role; matches have no public RLS policy). */
 
 const MATCH_COLUMNS = PUBLIC_MATCH_COLUMNS;
 
-interface MatchRow {
-  id: string;
-  lost_item_id: string;
-  found_item_id: string;
-  matching_score: number | string;
-  matching_explanation: string;
-  score_breakdown: Match["breakdown"];
-  matching_reasons: string[];
-  confidence_label: Match["confidenceLabel"];
-  coverage: number | string;
-  explanation_source: Match["explanationSource"];
-  verification_status: Match["verificationStatus"];
-  recovery_status: Match["recoveryStatus"];
-  workflow_status: Match["workflowStatus"];
-  attempts_used: number;
-  max_attempts: number;
-  locked_until: string | null;
-  created_at: string;
-}
 
 function toMatch(row: MatchRow): Match {
   return {
     id: row.id,
     lostReportId: row.lost_item_id,
     foundReportId: row.found_item_id,
-    score: Math.round(Number(row.matching_score)),
+    score: Math.round(row.matching_score),
     breakdown: row.score_breakdown,
     reasons: row.matching_reasons ?? [],
     explanation: row.matching_explanation,
     explanationSource: row.explanation_source,
     confidenceLabel: row.confidence_label,
-    coverage: Number(row.coverage),
+    coverage: row.coverage,
     verificationStatus: row.verification_status,
     recoveryStatus: row.recovery_status,
     workflowStatus: row.workflow_status,
@@ -76,7 +58,7 @@ export async function listMatchViews(limit = 50): Promise<MatchView[]> {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw wrap("Could not load matches", error);
-  return withReports(data as MatchRow[]);
+  return withReports(parseRows(matchRowSchema, data, "matches"));
 }
 
 export async function listMatchViewsForItem(itemId: string): Promise<MatchView[]> {
@@ -90,14 +72,14 @@ export async function listMatchViewsForItem(itemId: string): Promise<MatchView[]
     .or(`lost_item_id.eq.${itemId},found_item_id.eq.${itemId}`)
     .order("matching_score", { ascending: false });
   if (error) throw wrap("Could not load matches", error);
-  return withReports(data as MatchRow[]);
+  return withReports(parseRows(matchRowSchema, data, "matches"));
 }
 
 export async function getMatchView(id: string): Promise<MatchView | null> {
   const { data, error } = await getServiceClient().from("matches").select(MATCH_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw wrap("Could not load match", error);
   if (!data) return null;
-  return (await withReports([data as MatchRow]))[0] ?? null;
+  return (await withReports([parseRow(matchRowSchema, data, "matches")]))[0] ?? null;
 }
 
 export interface MatchToSave {
@@ -133,5 +115,5 @@ export async function upsertMatches(matches: MatchToSave[]): Promise<Match[]> {
     )
     .select(MATCH_COLUMNS);
   if (error) throw wrap("Could not save matches", error);
-  return (data as MatchRow[]).map(toMatch);
+  return parseRows(matchRowSchema, data, "matches").map(toMatch);
 }
