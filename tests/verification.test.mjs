@@ -8,9 +8,9 @@ import {
   checkAttemptAllowed,
   leaksPublicInfo,
   normalizeAnswer,
-} from "../src/lib/verification/answers.ts";
-import { TRANSITIONS, WORKFLOW_STATUSES, assertTransition, canTransition, itemStatusFor, mirrorsFor, shouldUpdateItem } from "../src/lib/agents/workflow.ts";
-import { PUBLIC_ITEM_COLUMNS, PUBLIC_MATCH_COLUMNS, PUBLIC_QUESTION_COLUMNS, SECRET_COLUMN_NAMES } from "../src/lib/db/columns.ts";
+} from "@/lib/verification/answers";
+import { TRANSITIONS, WORKFLOW_STATUSES, assertTransition, canTransition, itemStatusFor, mirrorsFor, shouldUpdateItem } from "@/lib/agents/workflow";
+import { PUBLIC_ITEM_COLUMNS, PUBLIC_MATCH_COLUMNS, PUBLIC_QUESTION_COLUMNS, SECRET_COLUMN_NAMES } from "@/lib/db/columns";
 
 test("normalisation ignores case, punctuation and spacing", () => {
   assert.equal(normalizeAnswer("  Blue SPIDER-MAN sticker!! "), "blue spider man sticker");
@@ -85,7 +85,7 @@ test("public column lists never include secret columns", () => {
   }
 });
 
-import { sanitize } from "../src/lib/agents/sanitize.ts";
+import { sanitize } from "@/lib/agents/sanitize";
 
 test("agent log sanitiser strips secrets at any depth", () => {
   const out = sanitize({

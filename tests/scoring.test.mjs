@@ -1,7 +1,7 @@
 // Run: npm run test:scoring  (Node's built-in test runner + type stripping, no extra deps)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MIN_MATCH_SCORE, LOW_COVERAGE_CAP, canCompare, rankCandidates, scorePair } from "../src/lib/matching/scoring.ts";
+import { MIN_MATCH_SCORE, LOW_COVERAGE_CAP, canCompare, rankCandidates, scorePair } from "@/lib/matching/scoring";
 
 const base = {
   status: "open",
