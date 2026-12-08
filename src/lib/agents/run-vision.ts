@@ -1,6 +1,7 @@
 import { analyzeItemImage } from "./vision-agent";
 import { toStoredAnalysis, type StoredAnalysis } from "./schemas";
 import { saveAnalysis, type UploadedImage } from "@/lib/db/items";
+import { log } from "@/lib/log";
 
 /**
  * Runs the Vision Agent for a saved item and stores the outcome (success or
@@ -12,7 +13,7 @@ export async function runVisionForItem(itemId: string, image: UploadedImage): Pr
   try {
     await saveAnalysis(itemId, analysis);
   } catch (err) {
-    console.error("Saving AI analysis failed", err);
+    log.error("vision", "saving analysis failed", err);
   }
   return analysis;
 }

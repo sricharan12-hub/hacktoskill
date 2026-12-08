@@ -1,7 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { getGeminiEnv } from "@/lib/env";
+import { GEMINI_LIMITS } from "@/lib/config";
 import { withModelFallback } from "./gemini-call";
+import { log } from "@/lib/log";
 
 /**
  * Text-only Gemini call with structured JSON output validated by zod.
@@ -12,7 +14,7 @@ export async function generateJson<T extends z.ZodType>(
   schema: T,
   systemInstruction: string,
   prompt: string,
-  limits = { primaryMs: 12_000, fallbackMs: 20_000 },
+  limits: { primaryMs: number; fallbackMs: number } = GEMINI_LIMITS.json,
 ): Promise<z.infer<T> | null> {
   const env = getGeminiEnv();
   if (!env) return null;
@@ -37,7 +39,7 @@ export async function generateJson<T extends z.ZodType>(
     const parsed = schema.safeParse(JSON.parse(response.text));
     return parsed.success ? parsed.data : null;
   } catch (err) {
-    console.error("Gemini JSON call failed", err instanceof Error ? err.message : err);
+    log.warn("gemini", "JSON call failed", err);
     return null;
   }
 }

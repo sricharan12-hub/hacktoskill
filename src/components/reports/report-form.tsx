@@ -1,53 +1,20 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Copy, KeyRound, Loader2, Lock, PackagePlus, PackageSearch, Sparkles } from "lucide-react";
+import { AlertTriangle, Loader2, Lock, PackagePlus, PackageSearch, Sparkles } from "lucide-react";
 import { CATEGORIES, CATEGORY_LABELS, type Report, type ReportType } from "@/types";
 import { reportSchema, type ReportInput } from "@/lib/report-schema";
 import type { VisionResult } from "@/lib/agents/schemas";
 import { Card } from "@/components/ui/card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ImageUpload } from "./image-upload";
+import { Field, inputClass } from "./form-field";
+import { ReportSuccess } from "./report-success";
+import { visionPrefill } from "@/lib/report-prefill";
 import { cn } from "@/lib/utils";
 
 type FieldErrors = Partial<Record<keyof ReportInput | "image", string>>;
-
-const inputClass =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-ink-900 ring-1 ring-inset ring-ink-200 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-brand-500";
-
-function Field({
-  label,
-  name,
-  error,
-  hint,
-  optional,
-  children,
-  className,
-}: {
-  label: string;
-  name: string;
-  error?: string;
-  hint?: string;
-  optional?: boolean;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <label htmlFor={name} className="mb-1.5 flex items-center gap-2 text-sm font-medium text-ink-800">
-        {label}
-        {optional && <span className="text-xs font-normal text-ink-500">Optional</span>}
-      </label>
-      {children}
-      {error ? (
-        <p className="mt-1.5 text-xs text-rose-600">{error}</p>
-      ) : (
-        hint && <p className="mt-1.5 text-xs text-ink-500">{hint}</p>
-      )}
-    </div>
-  );
-}
 
 export function ReportForm({ initialType }: { initialType: ReportType }) {
   const [type, setType] = useState<ReportType>(initialType);
@@ -56,7 +23,6 @@ export function ReportForm({ initialType }: { initialType: ReportType }) {
   const [submitted, setSubmitted] = useState<Report | null>(null);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [claimCode, setClaimCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -78,21 +44,14 @@ export function ReportForm({ initialType }: { initialType: ReportType }) {
         return;
       }
       const form = formRef.current.elements;
-      const set = (name: string, value: string) => {
+      const current = (name: string) => {
         const el = form.namedItem(name);
-        if ((el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) && value) {
-          el.value = value;
-        }
+        return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : "";
       };
       const d = result.data;
-      set("category", d.category);
-      set("colour", d.color.join(", "));
-      if (d.brand !== "Unknown") set("brand", d.brand);
-      const itemName = form.namedItem("itemName");
-      if (itemName instanceof HTMLInputElement && !itemName.value) set("itemName", d.object_type);
-      const description = form.namedItem("description");
-      if (description instanceof HTMLTextAreaElement && !description.value) {
-        set("description", [d.object_type, ...d.distinguishing_features].join(". "));
+      for (const [name, value] of Object.entries(visionPrefill(d, { itemName: current("itemName"), description: current("description") }))) {
+        const el = form.namedItem(name);
+        if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) el.value = value;
       }
       setSuggestion(`Filled from the photo by Gemini (${Math.round(d.confidence * 100)}% confidence). Check and edit before submitting.`);
     } catch {
@@ -156,76 +115,16 @@ export function ReportForm({ initialType }: { initialType: ReportType }) {
 
   if (submitted) {
     return (
-      <Card role="status" aria-live="polite" className="mx-auto max-w-xl p-8 text-center">
-        <CheckCircle2 className="mx-auto size-12 text-brand-500" />
-        <h2 className="mt-4 text-lg font-semibold text-ink-950">Report saved</h2>
-        <p className="mt-2 text-sm text-ink-600">
-          <strong>{submitted.itemName}</strong> is stored with its photo. AI analysis and matching connect in the
-          next phase.
-        </p>
-        {submitted.aiAnalysis?.status === "completed" && (
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-brand-50 px-2 py-1 text-xs font-medium text-brand-800">
-            <Sparkles className="size-3.5" /> Vision Agent identified: {submitted.aiAnalysis.result.object_type}
-          </p>
-        )}
-        {claimCode && (
-          <div className="mt-5 rounded-xl bg-ink-950 p-4 text-left text-ink-200">
-            <p className="flex items-center gap-2 text-sm font-semibold text-white">
-              <KeyRound className="size-4 text-brand-300" /> Your claim code
-            </p>
-            <div className="mt-2 flex items-center gap-2">
-              <code className="flex-1 rounded-md bg-white/10 px-3 py-2 font-mono text-lg tracking-wider text-white">{claimCode}</code>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(claimCode);
-                    setCopied(true);
-                  } catch {
-                    setCopied(false);
-                  }
-                }}
-              >
-                <Copy className="size-3.5" /> {copied ? "Copied" : "Copy"}
-              </Button>
-            </div>
-            <p className="mt-2 text-xs text-ink-400">
-              Save it now: it is shown only once and is needed to answer verification questions for a match. Do not
-              share it. (Prototype stand-in for user accounts.)
-            </p>
-          </div>
-        )}
-        {matchCount !== null && (
-          <p className="mt-3 text-sm text-ink-700">
-            Detective Agent: {matchCount === 0 ? "no possible matches yet. You will see them when similar reports arrive." : (
-              <Link href="/matches" className="font-medium text-brand-700 underline">
-                {matchCount} possible {matchCount === 1 ? "match" : "matches"} found
-              </Link>
-            )}
-          </p>
-        )}
-        {submitted.aiAnalysis?.status === "failed" && (
-          <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            AI analysis failed ({submitted.aiAnalysis.error.message}). Your report is saved; retry from the report page.
-          </p>
-        )}
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <ButtonLink href={`/reports/${submitted.id}`}>View report & AI analysis</ButtonLink>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setSubmitted(null);
-              setImage(null);
-              setClaimCode(null);
-              setCopied(false);
-            }}
-          >
-            Submit another report
-          </Button>
-        </div>
-      </Card>
+      <ReportSuccess
+        report={submitted}
+        claimCode={claimCode}
+        matchCount={matchCount}
+        onReset={() => {
+          setSubmitted(null);
+          setImage(null);
+          setClaimCode(null);
+        }}
+      />
     );
   }
 

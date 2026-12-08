@@ -1,10 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
 import type { Report } from "@/types";
 import { getGeminiEnv } from "@/lib/env";
+import { GEMINI_LIMITS, MATCHING } from "@/lib/config";
 import { withModelFallback } from "./gemini-call";
 import { DbError, getItem, listItems, markItemsMatched } from "@/lib/db/items";
 import { listMatchViewsForItem, upsertMatches, type MatchToSave } from "@/lib/db/matches";
 import { rankCandidates, SIGNAL_LABELS, type MatchableItem, type MatchResult, type SignalKey } from "@/lib/matching/scoring";
+import { log } from "@/lib/log";
 
 /**
  * DETECTIVE AGENT
@@ -16,12 +18,12 @@ import { rankCandidates, SIGNAL_LABELS, type MatchableItem, type MatchResult, ty
  *    marks open items as matched. Never confirms ownership.
  */
 
-const MAX_MATCHES = 10;
+const MAX_MATCHES = MATCHING.maxMatches;
 /** Lost and found reports further apart than this are not compared. */
-const CANDIDATE_WINDOW_DAYS = 60;
+const CANDIDATE_WINDOW_DAYS = MATCHING.candidateWindowDays;
 /** Only the best pair gets a Gemini explanation, keeping report creation fast. */
-const AI_EXPLANATIONS = 1;
-const EXPLAIN_LIMITS = { primaryMs: 8_000, fallbackMs: 10_000 };
+const AI_EXPLANATIONS = MATCHING.aiExplanations;
+const EXPLAIN_LIMITS = GEMINI_LIMITS.explanation;
 
 export function toMatchable(report: Report): MatchableItem {
   return {
@@ -75,7 +77,7 @@ Reasons: ${result.matching_reasons.join("; ")}`,
     const text = response.text?.trim();
     return text ? text.slice(0, 600) : null;
   } catch (err) {
-    console.error("Detective Agent explanation failed; using template:", err instanceof Error ? err.message : err);
+    log.warn("detective", "explanation failed; using template", err);
     return null;
   }
 }
@@ -99,7 +101,7 @@ export async function findMatchesForItem(itemId: string): Promise<DetectiveRun> 
       type: opposite,
       statuses: ["open", "matched"],
       window: { around: item.occurredAt, days: CANDIDATE_WINDOW_DAYS },
-      limit: 200,
+      limit: MATCHING.candidateLimit,
     }),
     listMatchViewsForItem(itemId),
   ]);
