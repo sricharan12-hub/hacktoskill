@@ -46,7 +46,8 @@ Run the SQL migrations first: see [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.m
 |---|---|
 | `npm run dev` / `npm run build` / `npm start` | Develop, build, serve production |
 | `npm run lint` | ESLint |
-| `npm run test:unit` | Scoring, verification, workflow and sanitiser unit tests (no keys needed) |
+| `npm run test:unit` | 46 unit tests (node:test, no keys or network): scoring, signals, verification, workflow, Vision parsing with a fake Gemini, model fallback, step isolation, validation, auth helpers |
+| `npm run test:coverage` | Same tests with a line/branch coverage report for `src/lib` (run in CI) |
 | `npm run db:migrate` / `npm run db:verify` | Apply / verify migrations (needs `SUPABASE_ACCESS_TOKEN` or `SUPABASE_DB_URL`) |
 | `npm run test:e2e` | Full real workflow against the running server; cleans up its records |
 | `npm run seed:demo` / `npm run seed:demo:clean` | Create / delete the 4 DEMO records through the real pipeline |
@@ -63,30 +64,40 @@ Run the SQL migrations first: see [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.m
 
 ```
 supabase/migrations/   001_init · 002_match_details · 003_verification_recovery · 004_agent_runs_demo · 005_rate_limits
-scripts/               e2e.mjs · seed-demo.mjs · seed-demo-clean.mjs · migrate.mjs · env.mjs
-tests/                 scoring.test.mjs · verification.test.mjs
+scripts/               e2e.mjs · seed-demo.mjs · seed-demo-clean.mjs · migrate.mjs · configure-auth.mjs · env.mjs
+tests/                 *.test.mjs (node:test) · loader.mjs (resolves the @/ alias for tests)
+.github/workflows/     ci.yml (lint, type check, unit tests with coverage, build)
 src/
+  proxy.ts                           refreshes the Supabase Auth session cookie
   app/
-    page.tsx                         landing page
+    page.tsx · login/                landing page, Google sign-in
+    auth/callback · auth/signout     OAuth code exchange, sign-out
     (app)/                           pages inside the sidebar shell
-      dashboard/ report/lost/ report/found/ reports/[id]/ matches/ matches/[id]/ admin/
-      layout.tsx loading.tsx error.tsx
-    api/
-      reports/ (+ [id], [id]/status, [id]/analyze, [id]/match, [id]/matches, [id]/agent-activity)
-      matches/ (+ [id]/verification, [id]/verification/answers, [id]/verification/generate,
-                  [id]/activity, [id]/agent-activity)
-      admin/ (session, review-queue, matches/[id]/review, matches/[id]/recovered)
-      vision/analyze/
-  components/  ui/ layout/ reports/ matches/ dashboard/ agents/ admin/
+      dashboard/ report/lost/ report/found/ reports/[id]/ matches/ matches/[id]/ profile/ admin/
+    api/                             route handlers (validate input, check auth, call the orchestrator)
+      reports/ matches/ admin/ vision/analyze/
+  components/  ui/ layout/ auth/ reports/ matches/ dashboard/ agents/ admin/
   lib/
-    agents/       orchestrator, vision, detective, verification, recovery, workflow, sanitize, schemas
-    matching/     scoring.ts (pure, deterministic)
-    verification/ answers.ts (pure answer checking)
-    db/           data layer (server only, service role)
-    auth/         admin passcode session, claim codes
-    supabase/     server + browser clients
+    config.ts      every tuning value (weights, thresholds, limits, timeouts)
+    errors.ts      AppError / DbError with safe messages and HTTP status
+    log.ts         structured server logger
+    api.ts         shared route helpers (JSON errors, auth guard)
+    agents/        orchestrator(+ -staff, step-runner), vision, detective, verification, recovery, workflow, sanitize, schemas
+    matching/      scoring.ts · model.ts · signals.ts · text.ts (pure, deterministic)
+    verification/  answers.ts (pure answer checking)
+    db/            data layer (server only, service role); rows.ts validates every row with zod
+    auth/          Google session, admin passcode, claim codes, redirect safety, rate limiting
+    supabase/      server + browser clients
   types/
 ```
+
+## Code conventions
+
+- Agents are only called through the orchestrator; UI never imports server modules; data access only through `src/lib/db`.
+- Database rows are parsed with zod (`src/lib/db/rows.ts`), not cast.
+- Route handlers return JSON errors through `jsonError` / `handleRouteError`; only `AppError` messages reach users.
+- Tuning numbers live in `src/lib/config.ts`.
+- ESLint forbids `any`, unused code and stray `console.log`; TypeScript runs with `strict` and `noUncheckedIndexedAccess`.
 
 ## Known limitations (honest)
 
