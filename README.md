@@ -47,6 +47,7 @@ Run the SQL migrations first: see [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.m
 | `npm run dev` / `npm run build` / `npm start` | Develop, build, serve production |
 | `npm run lint` | ESLint |
 | `npm run test:unit` | Scoring, verification, workflow and sanitiser unit tests (no keys needed) |
+| `npm run db:migrate` / `npm run db:verify` | Apply / verify migrations (needs `SUPABASE_ACCESS_TOKEN` or `SUPABASE_DB_URL`) |
 | `npm run test:e2e` | Full real workflow against the running server; cleans up its records |
 | `npm run seed:demo` / `npm run seed:demo:clean` | Create / delete the 4 DEMO records through the real pipeline |
 
@@ -61,8 +62,8 @@ Run the SQL migrations first: see [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.m
 ## Folder structure
 
 ```
-supabase/migrations/   001_init · 002_match_details · 003_verification_recovery · 004_agent_runs_demo
-scripts/               e2e.mjs · seed-demo.mjs · seed-demo-clean.mjs · env.mjs
+supabase/migrations/   001_init · 002_match_details · 003_verification_recovery · 004_agent_runs_demo · 005_rate_limits
+scripts/               e2e.mjs · seed-demo.mjs · seed-demo-clean.mjs · migrate.mjs · env.mjs
 tests/                 scoring.test.mjs · verification.test.mjs
 src/
   app/

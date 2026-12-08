@@ -1,14 +1,14 @@
 import { getMatchView } from "@/lib/db/matches";
 import { getQuestions } from "@/lib/agents/verification-agent";
 import { claimCodeValidForMatch } from "@/lib/auth/claim";
-import { rateLimitLogin } from "@/lib/auth/admin";
+import { rateLimit } from "@/lib/auth/admin";
 import { clientKey, handleRouteError, jsonError, uuidSchema } from "@/lib/api";
 
 /** Claimant view: question TEXT only, plus attempt state. Requires the claim code (x-claim-code header). */
 export async function GET(request: Request, ctx: RouteContext<"/api/matches/[id]/verification">) {
   const { id } = await ctx.params;
   if (!uuidSchema.safeParse(id).success) return jsonError(400, "Invalid match id");
-  if (!rateLimitLogin(`claim:${clientKey(request)}`)) return jsonError(429, "Too many attempts. Wait a minute.");
+  if (!(await rateLimit(`claim:${clientKey(request)}`))) return jsonError(429, "Too many attempts. Wait a minute.");
   try {
     const view = await getMatchView(id);
     if (!view) return jsonError(404, "Match not found");

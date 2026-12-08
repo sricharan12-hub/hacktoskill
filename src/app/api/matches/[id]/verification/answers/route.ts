@@ -3,7 +3,7 @@ import { getMatchView } from "@/lib/db/matches";
 import { answersSchema } from "@/lib/agents/verification-agent";
 import { runVerification } from "@/lib/agents/orchestrator";
 import { claimCodeValidForMatch, hashClaimCode } from "@/lib/auth/claim";
-import { rateLimitLogin } from "@/lib/auth/admin";
+import { rateLimit } from "@/lib/auth/admin";
 import { clientKey, handleRouteError, jsonError, uuidSchema } from "@/lib/api";
 
 const bodySchema = z.object({ claimCode: z.string().min(4).max(40), answers: answersSchema });
@@ -21,7 +21,7 @@ const MESSAGES = {
 export async function POST(request: Request, ctx: RouteContext<"/api/matches/[id]/verification/answers">) {
   const { id } = await ctx.params;
   if (!uuidSchema.safeParse(id).success) return jsonError(400, "Invalid match id");
-  if (!rateLimitLogin(`claim:${clientKey(request)}`)) return jsonError(429, "Too many attempts. Wait a minute.");
+  if (!(await rateLimit(`claim:${clientKey(request)}`))) return jsonError(429, "Too many attempts. Wait a minute.");
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return jsonError(400, "Answer every question (max 300 characters each)");
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
-import { ADMIN_COOKIE, checkPasscode, rateLimitLogin } from "@/lib/auth/admin";
+import { ADMIN_COOKIE, checkPasscode, rateLimit } from "@/lib/auth/admin";
 import { getAdminPasscode } from "@/lib/env";
 import { clientKey, jsonError } from "@/lib/api";
 
@@ -8,7 +8,7 @@ const bodySchema = z.object({ passcode: z.string().min(1).max(200) });
 
 export async function POST(request: Request) {
   if (!getAdminPasscode()) return jsonError(503, "ADMIN_PASSCODE is not set (min 8 characters) in .env.local");
-  if (!rateLimitLogin(`admin:${clientKey(request)}`)) return jsonError(429, "Too many attempts. Wait a minute.");
+  if (!(await rateLimit(`admin:${clientKey(request)}`))) return jsonError(429, "Too many attempts. Wait a minute.");
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return jsonError(400, "Passcode required");
   const token = checkPasscode(body.data.passcode);
