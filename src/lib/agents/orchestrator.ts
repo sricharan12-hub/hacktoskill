@@ -176,11 +176,16 @@ export async function runIntake(
       output: { reason: "no match scored 50 or more" },
     });
   }
-  for (const m of strong) {
-    const view = (await listMatchViewsForItem(m.lost_item_id)).find((v) => v.match.foundReportId === m.found_item_id);
-    if (!view || view.match.workflowStatus !== "potential_match") continue;
-    const updated = await startVerification(view, workflowId, steps);
-    if (updated) verificationStarted++;
+  if (strong.length > 0) {
+    // One query for all match rows of this report, then verify strong matches in parallel.
+    const views = await listMatchViewsForItem(report.id);
+    const started = await Promise.all(
+      strong.map((m) => {
+        const view = views.find((v) => v.match.lostReportId === m.lost_item_id && v.match.foundReportId === m.found_item_id);
+        return view && view.match.workflowStatus === "potential_match" ? startVerification(view, workflowId, steps) : null;
+      }),
+    );
+    verificationStarted = started.filter(Boolean).length;
   }
 
   await logAgentRun({

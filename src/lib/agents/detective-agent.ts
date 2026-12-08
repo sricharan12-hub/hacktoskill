@@ -17,6 +17,8 @@ import { rankCandidates, SIGNAL_LABELS, type MatchableItem, type MatchResult, ty
  */
 
 const MAX_MATCHES = 10;
+/** Lost and found reports further apart than this are not compared. */
+const CANDIDATE_WINDOW_DAYS = 60;
 /** Only the best pair gets a Gemini explanation, keeping report creation fast. */
 const AI_EXPLANATIONS = 1;
 const EXPLAIN_LIMITS = { primaryMs: 8_000, fallbackMs: 10_000 };
@@ -89,16 +91,23 @@ export async function findMatchesForItem(itemId: string): Promise<DetectiveRun> 
   if (!item) throw new DbError("Report not found", 404);
 
   const opposite = item.type === "lost" ? "found" : "lost";
-  const candidates = (await listItems({ type: opposite, limit: 100 })).filter(
-    (c) => c.status === "open" || c.status === "matched",
-  );
+  // Pre-filter in SQL: opposite type, still active, reported within the candidate
+  // window. Scoring stays deterministic over the rows returned. Existing matches
+  // load in parallel.
+  const [candidates, existingViews] = await Promise.all([
+    listItems({
+      type: opposite,
+      statuses: ["open", "matched"],
+      window: { around: item.occurredAt, days: CANDIDATE_WINDOW_DAYS },
+      limit: 200,
+    }),
+    listMatchViewsForItem(itemId),
+  ]);
   const byId = new Map(candidates.map((c) => [c.id, c]));
   const ranked = rankCandidates(toMatchable(item), candidates.map(toMatchable), MAX_MATCHES);
 
   // Reuse stored explanations when the score has not changed: no LLM call, same text.
-  const existing = new Map(
-    (await listMatchViewsForItem(itemId)).map((v) => [`${v.match.lostReportId}:${v.match.foundReportId}`, v.match]),
-  );
+  const existing = new Map(existingViews.map((v) => [`${v.match.lostReportId}:${v.match.foundReportId}`, v.match]));
 
   const toSave: MatchToSave[] = [];
   for (const [index, result] of ranked.entries()) {

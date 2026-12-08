@@ -69,10 +69,14 @@ function toReport(row: ItemRow): Report {
 export interface ListItemsOptions {
   type?: ReportType;
   status?: ReportStatus;
+  /** Any of these statuses (SQL IN filter). */
+  statuses?: ReportStatus[];
+  /** Only items whose reported_at lies within this many days of `around`. */
+  window?: { around: string; days: number };
   limit?: number;
 }
 
-export async function listItems({ type, status, limit = 50 }: ListItemsOptions = {}): Promise<Report[]> {
+export async function listItems({ type, status, statuses, window, limit = 50 }: ListItemsOptions = {}): Promise<Report[]> {
   let query = getServiceClient()
     .from("items")
     .select(PUBLIC_COLUMNS)
@@ -80,6 +84,14 @@ export async function listItems({ type, status, limit = 50 }: ListItemsOptions =
     .limit(limit);
   if (type) query = query.eq("item_type", type);
   if (status) query = query.eq("status", status);
+  if (statuses?.length) query = query.in("status", statuses);
+  if (window) {
+    const centre = Date.parse(window.around);
+    const span = window.days * 86_400_000;
+    query = query
+      .gte("reported_at", new Date(centre - span).toISOString())
+      .lte("reported_at", new Date(centre + span).toISOString());
+  }
 
   const { data, error } = await query;
   if (error) throw dbFail("Could not load reports", error);
