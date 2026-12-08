@@ -73,10 +73,12 @@ export interface ListItemsOptions {
   statuses?: ReportStatus[];
   /** Only items whose reported_at lies within this many days of `around`. */
   window?: { around: string; days: number };
+  /** Only reports created by this signed-in user. */
+  userId?: string;
   limit?: number;
 }
 
-export async function listItems({ type, status, statuses, window, limit = 50 }: ListItemsOptions = {}): Promise<Report[]> {
+export async function listItems({ type, status, statuses, window, userId, limit = 50 }: ListItemsOptions = {}): Promise<Report[]> {
   let query = getServiceClient()
     .from("items")
     .select(PUBLIC_COLUMNS)
@@ -85,6 +87,7 @@ export async function listItems({ type, status, statuses, window, limit = 50 }: 
   if (type) query = query.eq("item_type", type);
   if (status) query = query.eq("status", status);
   if (statuses?.length) query = query.in("status", statuses);
+  if (userId) query = query.eq("user_id", userId);
   if (window) {
     const centre = Date.parse(window.around);
     const span = window.days * 86_400_000;
@@ -134,7 +137,7 @@ const EXTENSIONS: Record<UploadedImage["mime"], string> = {
 export async function createItem(
   input: ReportInput,
   image: UploadedImage,
-  options: { demoKey?: string } = {},
+  options: { demoKey?: string; userId?: string | null } = {},
 ): Promise<{ report: Report; claimCode: string | null }> {
   const supabase = getServiceClient();
   const path = `${input.type}/${randomUUID()}.${EXTENSIONS[image.mime]}`;
@@ -159,6 +162,7 @@ export async function createItem(
       location: input.location,
       reported_at: new Date(input.occurredAt).toISOString(),
       image_url: imageUrl,
+      user_id: options.userId ?? null,
       ...(options.demoKey ? { is_demo: true, demo_key: options.demoKey } : {}),
     })
     .select(PUBLIC_COLUMNS)

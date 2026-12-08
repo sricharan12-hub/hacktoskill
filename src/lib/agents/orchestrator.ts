@@ -110,7 +110,7 @@ export interface IntakeReport {
 export async function runIntake(
   input: ReportInput,
   image: UploadedImage,
-  options: { demoKey?: string } = {},
+  options: { demoKey?: string; userId?: string | null } = {},
 ): Promise<IntakeReport & { report: Report }> {
   const workflowId = randomUUID();
   const started = Date.now();

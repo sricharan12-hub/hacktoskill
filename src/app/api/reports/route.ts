@@ -6,6 +6,7 @@ import { readImageField } from "@/lib/image-check";
 import { handleRouteError, jsonError } from "@/lib/api";
 import { runIntake } from "@/lib/agents/orchestrator";
 import { isAdmin } from "@/lib/auth/admin";
+import { getSessionUser } from "@/lib/auth/session";
 
 // Vision + Detective + Verification can take several Gemini calls.
 export const maxDuration = 90;
@@ -47,13 +48,17 @@ export async function POST(request: Request) {
   const read = await readImageField(form);
   if (!read.ok) return jsonError(read.status, read.error);
 
+  // Reporting requires Google sign-in; staff (admin session) may report on someone's behalf.
+  const [user, admin] = await Promise.all([getSessionUser(), isAdmin()]);
+  if (!user && !admin) return jsonError(401, "Sign in with Google to submit a report");
+
   // Seeding demo records is admin-only (used by scripts/seed-demo.mjs).
   const demoKey = form.get("demoKey");
-  let options: { demoKey?: string } = {};
+  const options: { demoKey?: string; userId?: string | null } = { userId: user?.id ?? null };
   if (typeof demoKey === "string" && demoKey) {
-    if (!(await isAdmin())) return jsonError(401, "Admin login required to create demo records");
+    if (!admin) return jsonError(401, "Admin login required to create demo records");
     if (!/^demo-[a-z0-9-]{1,40}$/.test(demoKey)) return jsonError(400, "Invalid demo key");
-    options = { demoKey };
+    options.demoKey = demoKey;
   }
 
   try {

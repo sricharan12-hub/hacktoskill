@@ -86,11 +86,13 @@ async function analyse(img) {
   return api("/api/vision/analyze", { method: "POST", body: fd });
 }
 
-async function report(img, fields) {
+// Reporting needs a Google session; the e2e script reports as staff via the admin cookie.
+let staffCookie = "";
+async function report(img, fields, { asStaff = true } = {}) {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
   fd.set("image", new Blob([img.bytes], { type: img.type }), img.name);
-  const r = await api("/api/reports", { method: "POST", body: fd });
+  const r = await api("/api/reports", { method: "POST", body: fd, headers: asStaff ? { Cookie: staffCookie } : {} });
   if (r.json?.item?.id) created.push(r.json.item.id);
   return r;
 }
@@ -98,6 +100,9 @@ async function report(img, fields) {
 const hoursAgo = (h) => new Date(Date.now() - h * 3_600_000).toISOString();
 
 try {
+  const staff = await api("/api/admin/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ passcode: env.ADMIN_PASSCODE }) });
+  staffCookie = (staff.headers.get("set-cookie") ?? "").split(";")[0];
+
   // ---------------------------------------------------------------- Phase 3
   const visions = [];
   for (const img of images.slice(0, 3)) {
@@ -132,6 +137,8 @@ try {
     privateDetails: PRIVATE,
   });
   const lostId = lost.json?.item?.id;
+  const anonReport = await report(images[0], { type: "found", itemName: "x item", category: "other", colour: "Black", location: "Library", occurredAt: hoursAgo(1), description: "Unauthenticated test report" }, { asStaff: false });
+  record("Report without sign-in -> 401", anonReport.status === 401, anonReport.json?.error);
   record("Create LOST report (photo + private details)", lost.status === 201 && !!lostId, `status ${lost.status} id ${lostId}`);
   record("Lost response has claim code", /^LF-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(lost.json?.claimCode ?? ""), "");
   record("Lost response has no private data", leaks(lost.text).length === 0, leaks(lost.text).join(","));

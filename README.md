@@ -90,7 +90,7 @@ src/
 
 ## Known limitations (honest)
 
-- No real user accounts. Owners prove a claim with a one-time **claim code**; staff use a shared **ADMIN_PASSCODE**. Both are hackathon-grade stand-ins.
+- Users sign in with **Google** (Supabase Auth); reports are linked to the account and listed on the profile page. Ownership claims still use a one-time **claim code**, and staff use a shared **ADMIN_PASSCODE**; both are hackathon-grade.
 - Notifications are stored in-app only (`notifications` table); no email/SMS provider is configured.
 - "Visual" matching is **attribute-based visual compatibility** from the Vision Agent's extracted attributes, not image embeddings.
 - Gemini availability affects the Vision step; when it fails, the report is still saved, the failure is shown, and fields can be entered manually.
